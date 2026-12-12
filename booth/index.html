@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Condé Boys Story Booth</title>
+<meta name="claude:search" content="An interactive prototype of a walk-in story booth kiosk screen, where an illustrated host named Clara greets a seated visitor, asks questions aloud with subtitles and saves the answers. Visitors pick their name, tell a chapter of their life story, keep a PIN-locked private diary, answer a daily question, message family or book a real interviewer. It looks like a dark screening room with a walnut frame, velvet curtains and marquee bulbs, similar to a photo booth or memoir recording kiosk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion, tender: a private, warm room for older hands and eyes
+   IDEA   a cinema-style photo booth: walnut frame, velvet curtain, marquee bulbs, one big glowing screen
+   PICTURE Clara, an illustrated host who breathes, blinks and talks, with large subtitles beneath her
+   COLOUR night #150C13 ground, paper #F2E6DE cards, gold foil #E2BE7A for action, rose #EE9A90 for listening, cloth #5B2232
+   TYPE   Bodoni Moda for questions and titles, Hanken Grotesk for everything you press or read
+   LAYOUT laptop: framed kiosk, Clara left and the working panel right; phone: full-bleed, Clara, subtitles, panel, fixed help bar */
+:root{--night:#150C13;--gold:#E2BE7A;--rose:#EE9A90;--paper:#F2E6DE;--ink:#2A1620;--cloth:#5B2232;--fs:22px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(120% 70% at 50% 0%,#2c1420 0%,var(--night) 62%) var(--night);color:var(--paper);font-family:'Hanken Grotesk',system-ui,-apple-system,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.room{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:58px 24px 30px}
+.curtain{position:fixed;top:0;bottom:0;width:12vw;display:none;z-index:0;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0) 40%,rgba(0,0,0,.5)),repeating-linear-gradient(90deg,#34101c 0,#6b2738 1.4vw,#7d3044 1.9vw,#4a1726 2.7vw,#34101c 3.4vw)}
+.curtain.l{left:0}
+.curtain.r{right:0;transform:scaleX(-1)}
+.valance{position:fixed;top:0;left:0;right:0;height:40px;z-index:1;display:none;background:radial-gradient(circle at 50% 0,#6b2738 0 26px,#4a1726 27px,transparent 28px) 0 6px/56px 34px repeat-x,linear-gradient(#4a1726,#3a111d) 0 0/100% 12px no-repeat}
+.frame{position:relative;z-index:2;width:min(1240px,100%);padding:28px;border-radius:24px;background:repeating-linear-gradient(97deg,rgba(255,255,255,.035) 0 2px,transparent 2px 11px),linear-gradient(160deg,#6d4228,#3f2314 55%,#5a341e);box-shadow:0 34px 90px rgba(0,0,0,.65),inset 0 0 0 2px rgba(226,190,122,.35)}
+.bulbs{position:absolute;inset:5px;pointer-events:none;border-radius:18px;--b:radial-gradient(circle,#fff7e0 0 3px,#E2BE7A 4px,rgba(226,190,122,.22) 6px,transparent 8px);background:var(--b) 0 0/44px 18px repeat-x,var(--b) 0 100%/44px 18px repeat-x,var(--b) 0 0/18px 44px repeat-y,var(--b) 100% 0/18px 44px repeat-y;animation:glow 3.4s ease-in-out infinite}
+@keyframes glow{50%{opacity:.62}}
+.plaque{position:relative;z-index:2;margin-top:18px;padding:8px 28px;border-radius:8px;background:linear-gradient(#ecd197,#b48a4b);color:#3a2412;font-family:'Bodoni Moda',serif;font-size:18px;box-shadow:0 2px 0 #7a5a2a,0 10px 24px rgba(0,0,0,.45)}
+.screen{position:relative;height:clamp(640px,calc(100vh - 160px),860px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(90% 70% at 24% 32%,#3b1b2a 0%,#1f0f18 62%,#170b12 100%);border-radius:12px;overflow:hidden;font-size:var(--fs);line-height:1.4;box-shadow:inset 0 0 0 3px #0b0509}
+.screen.big{--fs:26px}
+.top{position:relative;z-index:16;display:flex;align-items:center;gap:12px 18px;padding:12px 22px;border-bottom:1px solid rgba(226,190,122,.18)}
+.brand{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+.logo{font-family:'Bodoni Moda',serif;font-weight:600;font-size:30px;color:var(--gold);line-height:1}
+.sub{font-size:18px;color:#dccbc1}
+.proto{margin:0 0 0 auto;font-size:15px;color:#c8b2a7;text-align:right;max-width:34ch}
+.mute{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;border-radius:999px;border:2px solid rgba(242,230,222,.4);background:transparent;color:var(--paper);font-size:18px;font-weight:600;white-space:nowrap}
+.mute svg{width:26px;height:26px}
+.mute.off .on-i,.mute:not(.off) .off-i{display:none}
+.main{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);min-height:0}
+.host{display:grid;grid-template-rows:minmax(0,1fr) auto;padding:10px 0 18px 22px;min-height:0}
+.clara-wrap{position:relative;min-height:0}
+.clara-wrap svg{position:absolute;inset:0;width:100%;height:100%}
+.subs{position:relative;margin-top:-26px;background:rgba(14,7,11,.9);border:2px solid rgba(226,190,122,.3);border-radius:18px;padding:14px 22px 16px;transition:border-color .3s}
+.talking .subs{border-color:var(--gold)}
+.who{font-size:17px;font-weight:700;color:var(--gold)}
+#subtitle{margin:2px 0 0;font-size:max(28px,calc(var(--fs)*1.3));line-height:1.28;font-weight:500;color:#fff8f2;min-height:2.56em;text-wrap:pretty}
+.panel{overflow-y:auto;padding:22px 28px 28px;min-height:0;scrollbar-color:rgba(226,190,122,.5) transparent}
+.panel:focus{outline:none}
+.bar{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:12px 20px;background:#120910;border-top:1px solid rgba(226,190,122,.2)}
+.bar button{min-height:60px;display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(242,230,222,.06);border:2px solid rgba(242,230,222,.22);color:var(--paper);border-radius:14px;font-size:19px;font-weight:600;padding:4px 8px}
+.bar button:hover{background:rgba(242,230,222,.12)}
+.bar button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.bar svg{width:28px;height:28px;flex:none}
+.bar .s{display:none}
+.i{width:30px;height:30px;flex:none}
+h2{font-family:'Bodoni Moda',serif;font-weight:600;font-size:calc(var(--fs)*1.7);line-height:1.08;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance;color:#fff4ec}
+.h3{font-family:'Bodoni Moda',serif;font-weight:600;font-size:calc(var(--fs)*1.2);margin:26px 0 12px;color:#fff4ec}
+p{margin:0 0 14px}
+.lead{color:#eadbd2}
+.note{font-size:18px;color:#cdb8ad}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:72px;padding:12px 28px;border-radius:18px;border:2px solid transparent;font-weight:600;font-size:var(--fs);line-height:1.2;text-align:center;transition:transform .15s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--gold);color:var(--ink)}
+.pri:hover{background:#efd39f}
+.sec{background:transparent;color:var(--paper);border-color:rgba(242,230,222,.55)}
+.sec:hover{background:rgba(242,230,222,.08)}
+.rose{background:var(--rose);color:var(--ink)}
+.wide{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px}
+.row>.btn{flex:1 1 220px}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:56px;padding:0 18px 0 12px;margin-bottom:16px;border-radius:14px;background:transparent;border:2px solid rgba(242,230,222,.28);color:var(--paper);font-size:19px;font-weight:600}
+.back svg{width:24px;height:24px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.tile{display:flex;align-items:center;gap:18px;min-height:108px;padding:14px 20px;border-radius:20px;background:var(--paper);color:var(--ink);border:3px solid transparent;font-size:calc(var(--fs)*1.25);font-weight:700;text-align:left;line-height:1.15}
+.tile:hover{border-color:var(--gold)}
+.tile small{display:block;font-size:18px;font-weight:500;color:#6a4a55;margin-top:4px}
+.tile.guest{grid-column:1/-1;background:transparent;color:var(--paper);border-color:rgba(242,230,222,.5)}
+.tile.guest small{color:#d6c3b9}
+.mono{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--cloth);color:var(--gold);font-family:'Bodoni Moda',serif;font-size:32px;flex:none}
+.mono svg{width:34px;height:34px}
+.menu{display:grid;gap:12px}
+.mi{display:grid;grid-template-columns:64px minmax(0,1fr) 28px;align-items:center;gap:18px;min-height:90px;padding:12px 18px;border-radius:20px;background:var(--paper);color:var(--ink);border:3px solid transparent;text-align:left}
+.mi:hover{border-color:var(--gold)}
+.mi.priv{background:#F6DAD4}
+.mi .ic{width:64px;height:64px;border-radius:16px;background:var(--cloth);display:grid;place-items:center;color:var(--gold)}
+.mi .ic svg{width:36px;height:36px}
+.mi b{display:block;font-size:calc(var(--fs)*1.1);line-height:1.15}
+.mi span span{display:block;font-size:max(18px,calc(var(--fs)*.82));color:#5d3f4a;line-height:1.3;margin-top:2px}
+.mi>svg{width:26px;height:26px;color:var(--cloth)}
+.qcard{background:var(--paper);color:var(--ink);border-radius:20px;padding:18px 24px 20px;margin-bottom:18px;box-shadow:0 0 0 1px rgba(226,190,122,.6),0 0 0 7px rgba(226,190,122,.1)}
+.qlab{font-size:17px;font-weight:700;color:var(--cloth);margin:0 0 6px}
+.q{font-family:'Bodoni Moda',serif;font-size:calc(var(--fs)*1.25);line-height:1.25;margin:0;font-weight:500}
+.listen{border:2px solid rgba(238,154,144,.55);border-radius:20px;padding:18px;display:grid;gap:14px;background:rgba(0,0,0,.2)}
+.lhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--rose);box-shadow:0 0 0 6px rgba(238,154,144,.2)}
+.micnote{flex-basis:100%;font-size:18px;color:#dbc6bb}
+.wave{height:80px;display:flex;align-items:center;gap:4px}
+.wave i{flex:1;height:100%;border-radius:4px;background:linear-gradient(var(--rose),var(--gold),var(--rose));transform:scaleY(.06)}
+.tx{min-height:116px;max-height:220px;overflow:auto;padding:14px 18px;border-radius:14px;background:#120910;color:#fff8f2;line-height:1.45;border:1px solid rgba(242,230,222,.22)}
+.ph{color:#ad978e}
+.ta{width:100%;min-height:170px;padding:14px 18px;border-radius:14px;border:3px solid var(--gold);background:#fffaf6;color:var(--ink);font:inherit;font-size:max(16px,var(--fs));line-height:1.45;resize:vertical}
+.qlab2{font-size:18px;font-weight:600;color:#d3bdb2;margin:0 0 4px}
+.said{margin:0 0 18px;font-family:'Bodoni Moda',serif;font-style:italic;font-size:calc(var(--fs)*1.05);line-height:1.4;color:#f3e4da}
+.said::before{content:"\201C"}.said::after{content:"\201D"}
+.chap{background:linear-gradient(160deg,#6a2638,#3b1420);border:1px solid rgba(226,190,122,.55);border-radius:20px;padding:20px 24px;margin-bottom:16px}
+.chap h2{color:var(--gold);margin-bottom:6px}
+.stat{font-size:20px;font-weight:600;color:#fff1e8;margin:0}
+.prog{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:14px 0 6px}
+.prog i{height:14px;border-radius:7px;background:rgba(242,230,222,.18)}
+.prog i.on{background:var(--gold)}
+.prog i.now{background:var(--rose)}
+.progl{font-size:17px;color:#e2cfc5;margin:0}
+.send{display:flex;gap:16px;align-items:flex-start;padding:16px 4px;margin-bottom:12px}
+.send svg{width:40px;height:40px;color:var(--gold);flex:none}
+.send p{margin:0}
+.upsell{background:var(--paper);color:var(--ink);border-radius:20px;padding:20px 22px;display:grid;grid-template-columns:92px minmax(0,1fr);gap:20px;align-items:center;margin-bottom:16px}
+.upsell svg{width:92px;height:116px}
+.upsell h3{font-family:'Bodoni Moda',serif;font-size:calc(var(--fs)*1.2);line-height:1.12;margin:0 0 8px}
+.upsell p{font-size:max(18px,calc(var(--fs)*.85));color:#4c3540}
+.upsell .btn{min-height:64px}
+.pinwrap{display:flex;flex-wrap:wrap;gap:22px 30px;align-items:flex-start}
+.pincopy{flex:1 1 240px}
+.lockart svg{width:76px;height:86px;margin-bottom:8px}
+.pad{flex:0 0 auto;margin-inline:auto}
+.dots{display:flex;gap:18px;justify-content:center;margin:4px 0 8px}
+.dots i{width:24px;height:24px;border-radius:50%;border:3px solid var(--gold)}
+.dots i.f{background:var(--gold)}
+.pinmsg{min-height:1.5em;color:var(--rose);text-align:center;font-size:19px;margin:0 0 8px}
+.keys{display:grid;grid-template-columns:repeat(3,84px);gap:12px}
+.key{height:76px;border-radius:18px;background:var(--paper);color:var(--ink);font-size:32px;font-weight:700;border:3px solid transparent;display:grid;place-items:center}
+.key:hover{border-color:var(--gold)}
+.key.fn{background:transparent;color:var(--paper);border-color:rgba(242,230,222,.4);font-size:19px}
+.key svg{width:30px;height:30px}
+.dtop{display:flex;gap:18px;align-items:flex-start}
+.dtop svg{width:54px;height:54px;color:var(--gold);flex:none;margin-top:4px}
+.entries{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:12px}
+.entries li{background:rgba(242,230,222,.06);border:1px solid rgba(242,230,222,.2);border-radius:18px;padding:16px 18px}
+.entries li.fresh{border:2px solid var(--gold);background:rgba(226,190,122,.1)}
+.ed{font-weight:700;color:var(--gold);font-size:19px;margin:0 0 4px}
+.et{margin:0}
+.del{display:inline-flex;align-items:center;gap:8px;min-height:56px;padding:0 16px;margin-top:10px;border-radius:14px;background:transparent;border:2px solid rgba(238,154,144,.65);color:var(--rose);font-size:19px;font-weight:600}
+.del svg{width:24px;height:24px}
+.share{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:16px;background:var(--paper);color:var(--ink);font-weight:600}
+.share svg{color:var(--cloth)}
+.day{margin:6px 0 8px;font-weight:700;color:var(--gold);font-size:20px}
+.slots{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.slot{min-height:64px;min-width:140px;padding:0 18px;border-radius:14px;border:2px solid rgba(242,230,222,.5);background:transparent;color:var(--paper);font-size:var(--fs);font-weight:600;white-space:nowrap}
+.slot[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.when{font-family:'Bodoni Moda',serif;font-size:calc(var(--fs)*1.45);color:var(--gold);line-height:1.15}
+.done>svg{width:76px;height:76px;margin-bottom:12px}
+.done .moon{color:var(--gold)}
+.letter{background:var(--paper);color:var(--ink);border-radius:20px;padding:18px 24px;margin-bottom:16px}
+.letter p:last-child{margin:0}
+.empty{color:#d6c3b9}
+.modal{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(10,5,8,.74)}
+.modal[hidden]{display:none}
+.mbox{background:var(--paper);color:var(--ink);border-radius:22px;padding:28px;max-width:560px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mbox h3{font-family:'Bodoni Moda',serif;font-size:34px;line-height:1.1;margin:0 0 10px}
+.mbox .sec{color:var(--ink);border-color:var(--ink)}
+.mbox .note{color:#6a4a55}
+.attract{position:absolute;inset:0;z-index:15;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);cursor:pointer;overflow:hidden;background:linear-gradient(90deg,rgba(21,12,19,0) 0 36%,rgba(21,12,19,.9) 52%,rgba(21,12,19,.97))}
+.attract[hidden]{display:none}
+.attract::before,.attract::after{content:"";position:absolute;width:62%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(238,154,144,.2),transparent 65%);animation:drift 19s ease-in-out infinite alternate}
+.attract::after{right:-12%;bottom:-24%;background:radial-gradient(circle,rgba(226,190,122,.16),transparent 65%);animation-duration:25s}
+@keyframes drift{from{transform:translate(-8%,-10%)}to{transform:translate(28%,18%)}}
+.at{position:relative;grid-column:2;align-self:center;padding:40px 44px}
+.at h1{font-family:'Bodoni Moda',serif;font-weight:600;font-size:clamp(52px,6.2vw,92px);line-height:1.02;letter-spacing:-.02em;margin:0 0 22px;color:#fff4ec}
+.tap{display:inline-flex;align-items:center;gap:14px;min-height:76px;padding:12px 32px;border-radius:999px;border:2px solid var(--gold);background:rgba(226,190,122,.1);color:var(--gold);font-size:30px;font-weight:600;animation:soft 3.6s ease-in-out infinite}
+@keyframes soft{50%{background:rgba(226,190,122,.22)}}
+.atsm{font-size:21px;color:#dccbc1;margin:22px 0 0;max-width:30ch}
+.screen.att .bar{visibility:hidden}
+.screen.att .subs{display:none}
+.breathe{transform-box:view-box;transform-origin:200px 460px;animation:breathe 5.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateY(-2.5px) scale(1.008)}}
+.head{transform-box:view-box;transform-origin:200px 300px;animation:tilt 12s ease-in-out infinite}
+@keyframes tilt{0%,100%{transform:rotate(-1.3deg)}50%{transform:rotate(1.7deg) translateY(-1px)}}
+.eye{transform-box:fill-box;transform-origin:50% 55%;transition:transform .07s}
+.blink .eye{transform:scaleY(.08)}
+.ctl{position:fixed;top:12px;right:12px;z-index:30;width:290px;background:#241019;border:1px solid rgba(226,190,122,.45);border-radius:14px;color:var(--paper);font-size:16px}
+.ctl summary{cursor:pointer;min-height:44px;padding:10px 14px;display:flex;align-items:center;font-weight:600}
+.ctl .in{padding:2px 14px 14px;display:grid;gap:6px}
+.ctl label{display:flex;gap:10px;align-items:center;min-height:44px}
+.ctl input{width:22px;height:22px;accent-color:var(--gold)}
+.ctl button{min-height:44px;border-radius:10px;border:1px solid rgba(242,230,222,.4);background:transparent;color:var(--paper);font-size:16px}
+.ctl p{margin:0;font-size:14px;color:#cdb8ad}
+@media(min-width:1100px){.curtain,.valance{display:block}.frame{width:min(1240px,calc(100vw - 26vw))}}
+@media(max-width:900px){
+:root{--fs:21px}
+.room{display:block;padding:0}
+.frame{width:100%;padding:0;border-radius:0;background:none;box-shadow:none}
+.bulbs,.plaque{display:none}
+.screen{height:auto;min-height:100svh;border-radius:0;grid-template-rows:auto auto auto;box-shadow:none}
+.top{flex-wrap:wrap;padding:10px 16px}
+.logo{font-size:26px}
+.proto{order:3;flex-basis:100%;text-align:left;margin:0;font-size:14px}
+.mute{margin-left:auto;min-height:48px;padding:0 14px}
+.main{grid-template-columns:minmax(0,1fr)}
+.host{padding:6px 16px 0}
+.clara-wrap{height:230px}
+.panel{overflow:visible;padding:20px 16px 120px;width:100%;max-width:760px;margin:0 auto}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+.bar button{flex-direction:column;gap:2px;font-size:14px;min-height:64px;padding:4px 2px}
+.bar .l{display:none}.bar .s{display:inline}
+.attract{grid-template-columns:minmax(0,1fr);background:linear-gradient(180deg,rgba(21,12,19,0) 0 26%,rgba(21,12,19,.93) 46%)}
+.at{grid-column:1;align-self:end;padding:24px 20px 48px}
+.tap{font-size:24px;padding:12px 24px}
+.ctl{position:static;width:auto;margin:16px 16px 104px}
+}
+@media(max-width:480px){
+.clara-wrap{height:190px}
+.mi{grid-template-columns:52px minmax(0,1fr) 20px;gap:12px;padding:12px}
+.mi .ic{width:52px;height:52px}
+.tile{min-height:88px;gap:14px}
+.mono{width:54px;height:54px;font-size:28px}
+.keys{grid-template-columns:repeat(3,78px)}
+.upsell{grid-template-columns:minmax(0,1fr)}
+.btn{padding:12px 18px}
+.brand .sub{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="room">
+  <div class="curtain l" aria-hidden="true"></div>
+  <div class="curtain r" aria-hidden="true"></div>
+  <div class="valance" aria-hidden="true"></div>
+  <main class="frame">
+    <div class="bulbs" aria-hidden="true"></div>
+    <div class="screen att" id="screen">
+      <header class="top">
+        <div class="brand"><span class="logo">Condé Boys</span><span class="sub">Story Booth</span></div>
+        <p class="proto">Prototype with sample content. Clara is scripted, nothing is recorded, and her studio voice is still being made, so she speaks in captions for now.</p>
+        <button class="mute" id="mute" aria-pressed="false" hidden>
+          <svg class="on-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z"/><path d="M21 11a6 6 0 0 1 0 10M24.5 7.5a11 11 0 0 1 0 17"/></svg>
+          <svg class="off-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z"/><path d="M21 12l7 8M28 12l-7 8"/></svg>
+          <span>Sound on</span>
+        </button>
+      </header>
+      <div class="main">
+        <section class="host" id="host" aria-label="Clara, your host">
+          <div class="clara-wrap">
+            <svg id="clara" viewBox="40 34 320 396" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Clara, an illustrated woman with dark curly hair, gold hoop earrings and a burgundy cardigan">
+              <defs>
+                <radialGradient id="gGlow" cx="50%" cy="42%" r="55%"><stop offset="0" stop-color="#EE9A90" stop-opacity=".38"/><stop offset=".55" stop-color="#E2BE7A" stop-opacity=".1"/><stop offset="1" stop-color="#E2BE7A" stop-opacity="0"/></radialGradient>
+                <radialGradient id="gSkin" cx="40%" cy="36%" r="72%"><stop offset="0" stop-color="#E4AE88"/><stop offset=".5" stop-color="#C98D66"/><stop offset="1" stop-color="#9A603F"/></radialGradient>
+                <linearGradient id="gNeck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A553A"/><stop offset=".45" stop-color="#B07450"/><stop offset="1" stop-color="#C48661"/></linearGradient>
+                <linearGradient id="gShade" x1="0" y1="0" x2="1" y2="0"><stop offset=".48" stop-color="#4a2214" stop-opacity="0"/><stop offset="1" stop-color="#4a2214" stop-opacity=".4"/></linearGradient>
+                <radialGradient id="gBlush"><stop offset="0" stop-color="#D96F66" stop-opacity=".42"/><stop offset="1" stop-color="#D96F66" stop-opacity="0"/></radialGradient>
+                <radialGradient id="gHair" cx="38%" cy="28%" r="80%"><stop offset="0" stop-color="#5A3828"/><stop offset=".45" stop-color="#33201A"/><stop offset="1" stop-color="#1C110D"/></radialGradient>
+                <linearGradient id="gCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A3348"/><stop offset=".6" stop-color="#5B2232"/><stop offset="1" stop-color="#3A1420"/></linearGradient>
+                <linearGradient id="gBlouse" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3B7AC"/><stop offset="1" stop-color="#C97A72"/></linearGradient>
+                <radialGradient id="gIris" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#8A5A32"/><stop offset=".7" stop-color="#4A2B18"/><stop offset="1" stop-color="#2A170D"/></radialGradient>
+                <linearGradient id="gLipU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9A4B47"/><stop offset="1" stop-color="#7A3536"/></linearGradient>
+                <linearGradient id="gLipL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9E4A4B"/><stop offset="1" stop-color="#B9686A"/></linearGradient>
+                <clipPath id="cEL"><path d="M149 183Q167 169 187 182Q168 193 149 183Z"/></clipPath>
+                <clipPath id="cER"><path d="M251 183Q233 169 213 182Q232 193 251 183Z"/></clipPath>
+              </defs>
+              <ellipse cx="200" cy="200" rx="200" ry="215" fill="url(#gGlow)"/>
+              <g class="breathe">
+                <path d="M30 460C38 392 92 350 158 336C172 333 186 331 200 331C214 331 228 333 242 336C308 350 362 392 370 460Z" fill="url(#gCard)"/>
+                <path d="M150 340C170 360 186 392 200 420C214 392 230 360 250 340C234 334 218 331 200 331C182 331 166 334 150 340Z" fill="url(#gBlouse)"/>
+                <path d="M173 240C174 280 171 312 163 336C178 352 222 352 237 336C229 312 226 280 227 240Z" fill="url(#gNeck)"/>
+                <path d="M166 338C180 350 192 370 200 384C208 370 220 350 234 338Z" fill="#BF825C"/>
+                <ellipse cx="200" cy="292" rx="34" ry="14" fill="#5A2E1C" opacity=".45"/>
+                <path d="M172 344Q200 382 228 344" fill="none" stroke="#E2BE7A" stroke-width="1.6"/>
+                <circle cx="200" cy="371" r="4" fill="#E2BE7A"/>
+                <path d="M150 340C170 360 186 392 200 420M250 340C230 360 214 392 200 420" fill="none" stroke="#3A1420" stroke-width="3" opacity=".6"/>
+                <path d="M66 424C88 382 120 360 150 348" stroke="#C0647A" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/>
+                <g class="head">
+                  <path d="M200 52C118 52 90 122 100 192C106 242 96 282 112 312C128 302 142 292 150 272C160 256 176 250 200 250C224 250 240 256 250 272C258 292 272 302 288 312C304 282 294 242 300 192C310 122 282 52 200 52Z" fill="url(#gHair)"/>
+                  <g id="curls"></g>
+                  <ellipse cx="125" cy="194" rx="11" ry="19" fill="#B57653"/>
+                  <ellipse cx="275" cy="194" rx="11" ry="19" fill="#9C6243"/>
+                  <path d="M200 92C250 92 276 130 276 180C276 222 262 252 238 272C224 284 212 290 200 290C188 290 176 284 162 272C138 252 124 222 124 180C124 130 150 92 200 92Z" fill="url(#gSkin)"/>
+                  <path d="M200 92C250 92 276 130 276 180C276 222 262 252 238 272C224 284 212 290 200 290C188 290 176 284 162 272C138 252 124 222 124 180C124 130 150 92 200 92Z" fill="url(#gShade)"/>
+                  <ellipse cx="188" cy="134" rx="38" ry="15" fill="#F6CDA8" opacity=".22"/>
+                  <ellipse cx="160" cy="207" rx="16" ry="8" fill="#F6CDA8" opacity=".22"/>
+                  <ellipse cx="156" cy="226" rx="26" ry="16" fill="url(#gBlush)"/>
+                  <ellipse cx="246" cy="226" rx="24" ry="15" fill="url(#gBlush)"/>
+                  <ellipse cx="168" cy="177" rx="23" ry="11" fill="#6A3A26" opacity=".17"/>
+                  <ellipse cx="232" cy="177" rx="23" ry="11" fill="#6A3A26" opacity=".22"/>
+                  <path d="M144 162C152 152 170 149 188 156C188 158 187 159 186 159C170 154 156 155 146 165Z" fill="#2A1811"/>
+                  <path d="M256 162C248 152 230 149 212 156C212 158 213 159 214 159C230 154 244 155 254 165Z" fill="#2A1811"/>
+                  <path d="M152 175Q168 165 185 174M248 175Q232 165 215 174" fill="none" stroke="#5E3423" stroke-width="1.6" opacity=".55"/>
+                  <g class="eye">
+                    <path d="M149 183Q167 169 187 182Q168 193 149 183Z" fill="#F3E7E0"/>
+                    <g clip-path="url(#cEL)"><g class="iris"><circle cx="168" cy="181.5" r="8.6" fill="url(#gIris)"/><circle cx="168" cy="181.5" r="3.9" fill="#140A06"/><circle cx="165" cy="178.5" r="2.1" fill="#fff" opacity=".9"/></g><path d="M149 183Q167 169 187 182" fill="none" stroke="#3a2016" stroke-width="5" opacity=".25"/></g>
+                    <path d="M147 184Q166 167 188 181.5L190.5 179.5" fill="none" stroke="#24130D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M151 185.5Q168 192.5 186 183.5" fill="none" stroke="#5a3020" stroke-width="1.2" opacity=".6"/>
+                    <path d="M186 181l4.5-3M183 178.5l3.5-4M179 176.5l2.5-4.5" stroke="#24130D" stroke-width="1.6" stroke-linecap="round"/>
+                  </g>
+                  <g class="eye">
+                    <path d="M251 183Q233 169 213 182Q232 193 251 183Z" fill="#F0E2DA"/>
+                    <g clip-path="url(#cER)"><g class="iris"><circle cx="232" cy="181.5" r="8.6" fill="url(#gIris)"/><circle cx="232" cy="181.5" r="3.9" fill="#140A06"/><circle cx="229" cy="178.5" r="2.1" fill="#fff" opacity=".9"/></g><path d="M251 183Q233 169 213 182" fill="none" stroke="#3a2016" stroke-width="5" opacity=".25"/></g>
+                    <path d="M253 184Q234 167 212 181.5L209.5 179.5" fill="none" stroke="#24130D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M249 185.5Q232 192.5 214 183.5" fill="none" stroke="#5a3020" stroke-width="1.2" opacity=".6"/>
+                    <path d="M214 181l-4.5-3M217 178.5l-3.5-4M221 176.5l-2.5-4.5" stroke="#24130D" stroke-width="1.6" stroke-linecap="round"/>
+                  </g>
+                  <path d="M194 190C192 206 188 218 186 227" fill="none" stroke="#F2C7A4" stroke-width="3" opacity=".35" stroke-linecap="round"/>
+                  <path d="M208 190C211 206 215 220 214 229" fill="none" stroke="#6A3A24" stroke-width="3" opacity=".3" stroke-linecap="round"/>
+                  <ellipse cx="200" cy="230" rx="12" ry="8" fill="#E9B38D" opacity=".35"/>
+                  <path d="M186 226C179 232 182 240 190 239" fill="none" stroke="#6A3A24" stroke-width="2.2" opacity=".55" stroke-linecap="round"/>
+                  <path d="M214 226C221 232 218 240 210 239" fill="none" stroke="#5A2E1C" stroke-width="2.2" opacity=".7" stroke-linecap="round"/>
+                  <path d="M190 239Q195 236 198 240M202 240Q205 236 210 239" stroke="#3E1E14" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>
+                  <path d="M196 244L195 251M204 244L205 251" stroke="#7a4530" stroke-width="1.5" opacity=".25"/>
+                  <path d="M172 246C168 254 170 262 175 266M228 246C232 254 230 262 225 266" stroke="#6A3A24" stroke-width="1.5" fill="none" opacity=".25"/>
+                  <ellipse id="mInner" cx="200" cy="258.5" rx="15" ry=".8" fill="#3B1215"/>
+                  <ellipse id="mTeeth" cx="200" cy="259.9" rx="10" ry="0" fill="#F1E6DF"/>
+                  <path d="M177 257C185 252 193 249.5 200 253C207 249.5 215 252 223 257C214 258.5 207 259 200 259C193 259 186 258.5 177 257Z" fill="url(#gLipU)"/>
+                  <g id="mLow"><path d="M178 258.5C188 260 212 260 222 258.5C217 268 209 272 200 272C191 272 183 268 178 258.5Z" fill="url(#gLipL)"/><ellipse cx="202" cy="265" rx="8" ry="2.2" fill="#fff" opacity=".22"/></g>
+                  <path d="M175 255.5Q177 258 179.5 258M225 255.5Q223 258 220.5 258" stroke="#5a2420" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                  <ellipse cx="200" cy="281" rx="14" ry="5" fill="#F2C7A4" opacity=".2"/>
+                  <path d="M118 198C106 128 146 78 202 76C264 74 298 126 284 198C280 172 272 150 258 134C246 142 224 120 206 116C186 122 162 116 148 130C134 146 124 170 118 198Z" fill="url(#gHair)"/>
+                  <path d="M146 128C170 98 220 92 258 132" stroke="#6B4433" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/>
+                  <path d="M134 150C146 116 182 96 216 98" stroke="#5a3a2b" stroke-width="2.4" fill="none" opacity=".6" stroke-linecap="round"/>
+                  <path d="M262 100C286 122 296 152 290 186" stroke="#EE9A90" stroke-width="2.5" fill="none" opacity=".35" stroke-linecap="round"/>
+                  <circle cx="125" cy="222" r="7" fill="none" stroke="#E2BE7A" stroke-width="2.6"/>
+                  <circle cx="275" cy="222" r="7" fill="none" stroke="#D6AE68" stroke-width="2.6"/>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <div class="subs" aria-live="polite"><span class="who">Clara</span><p id="subtitle"></p></div>
+        </section>
+        <section class="panel" id="panel" tabindex="-1" aria-label="Booth screen"></section>
+      </div>
+      <nav class="bar" aria-label="Help">
+        <button id="bRepeat"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12a9 9 0 0 1 15-3l2 2M25 6v5h-5M24 20a9 9 0 0 1-15 3l-2-2M7 26v-5h5"/></svg><span class="l">Repeat that</span><span class="s">Repeat</span></button>
+        <button id="bBig" aria-pressed="false"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 25l6-16 6 16M5.5 19h7M18 25l4.5-11 4.5 11M19.6 21h5.8"/></svg><span class="l">Bigger text</span><span class="s">Bigger</span></button>
+        <button id="bBreak"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 13h16v6a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z"/><path d="M22 15h2.5a3 3 0 0 1 0 6H22M11 4c-1 2 1 3 0 5M16 4c-1 2 1 3 0 5"/></svg><span class="l">Take a break</span><span class="s">Break</span></button>
+        <button id="bStaff"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 22h16l-2-3v-6a6 6 0 0 0-12 0v6z"/><path d="M13.5 25a2.5 2.5 0 0 0 5 0"/></svg><span class="l">Call staff</span><span class="s">Staff</span></button>
+        <button id="bFinish"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 27V5h14v22M5 27h22"/><circle cx="19.5" cy="16" r="1.3" fill="currentColor"/></svg><span class="l">Finish</span><span class="s">Finish</span></button>
+      </nav>
+      <div class="attract" id="attract">
+        <div class="at">
+          <h1>Have a seat.</h1>
+          <button class="tap" id="tap">Touch anywhere to begin.</button>
+          <p class="atsm" id="atsm">Clara will help you tell your story, a little each day.</p>
+        </div>
+      </div>
+      <div class="modal" id="modal" hidden>
+        <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt">
+          <h3 id="mt"></h3>
+          <p id="mx"></p>
+          <p class="note" id="mn"></p>
+          <div class="row" id="mb"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div class="plaque">Condé Boys Story Booth</div>
+</div>
+<details class="ctl" id="ctl">
+  <summary>Prototype controls</summary>
+  <div class="in">
+    <p>Venue preset</p>
+    <label><input type="radio" name="venue" value="senior" id="vSenior"> Senior living</label>
+    <label><input type="radio" name="venue" value="work" id="vWork"> Workplace</label>
+    <button id="ctlAttract">Back to the attract screen</button>
+    <p>Diary PIN for every sample person: 1966. After 60 seconds without a touch the booth returns to the start.</p>
+  </div>
+</details>
+<script>
+{
+const $ = s => document.querySelector(s);
+const scr = $('#screen'), panel = $('#panel'), subEl = $('#subtitle'), att = $('#attract'), modalEl = $('#modal'), host = $('#host'), claraEl = $('#clara');
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mem = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const DAY = 864e5;
+const dayName = d => d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+const timeName = d => d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const clip = (t,n) => t.length > n ? t.slice(0,n).replace(/\s+\S*$/,'') + '…' : t;
+const I = d => `<svg class="i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  book: I('<path d="M5 7c4-1.5 8-1 11 1.5V26c-3-2.5-7-3-11-1.5zM27 7c-4-1.5-8-1-11 1.5V26c3-2.5 7-3 11-1.5z"/>'),
+  lock: I('<rect x="7" y="14" width="18" height="13" rx="3"/><path d="M11 14v-4a5 5 0 0 1 10 0v4"/><circle cx="16" cy="20.5" r="1.4" fill="currentColor"/>'),
+  lockOpen: I('<rect x="7" y="14" width="18" height="13" rx="3"/><path d="M11 14v-4a5 5 0 0 1 9.6-2"/>'),
+  sun: I('<circle cx="16" cy="16" r="5"/><path d="M16 4v3M16 25v3M4 16h3M25 16h3M7.5 7.5l2 2M22.5 22.5l2 2M7.5 24.5l2-2M22.5 9.5l2-2"/>'),
+  mail: I('<rect x="5" y="8" width="22" height="16" rx="2.5"/><path d="M6 10l10 7 10-7"/>'),
+  person: I('<circle cx="16" cy="11" r="5"/><path d="M6.5 27c1-5.5 5-8 9.5-8s8.5 2.5 9.5 8"/>'),
+  mask: I('<path d="M4 11c4-2 8-2 12 0 4-2 8-2 12 0 0 7-3 11-7 11-2 0-3-2-5-2s-3 2-5 2c-4 0-7-4-7-11z"/><path d="M9 15h3M20 15h3"/>'),
+  chev: I('<path d="M12 7l9 9-9 9"/>'),
+  back: I('<path d="M20 7l-9 9 9 9"/>'),
+  mic: I('<rect x="12" y="4" width="8" height="15" rx="4"/><path d="M8 15a8 8 0 0 0 16 0M16 23v5"/>'),
+  kbd: I('<rect x="3" y="8" width="26" height="16" rx="3"/><path d="M8 13h1M12 13h1M16 13h1M20 13h1M24 13h1M10 19h12"/>'),
+  play: I('<circle cx="16" cy="16" r="12"/><path d="M13 11l8 5-8 5z" fill="currentColor"/>'),
+  check: I('<path d="M7 16.5l6 6L25 10"/>'),
+  trash: I('<path d="M6 9h20M12 9V6h8v3M9 9l1.5 17h11L23 9"/>'),
+  send: I('<path d="M5 16L27 6l-6 20-5-8zM16 18l11-12"/>'),
+  backsp: I('<path d="M11 8h16v16H11l-7-8z"/><path d="M15 12l8 8M23 12l-8 8"/>'),
+  moon: '<svg class="moon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M24 20A10 10 0 1 1 13 6a8 8 0 0 0 11 14z"/></svg>',
+  checkBig: '<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" fill="#E2BE7A"/><path d="M24 41l11 11 22-24" stroke="#2A1620" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lockBig: '<svg viewBox="0 0 88 100" aria-hidden="true"><path d="M22 46V30a22 22 0 0 1 44 0v16" fill="none" stroke="#E2BE7A" stroke-width="9"/><rect x="8" y="44" width="72" height="54" rx="12" fill="#E2BE7A"/><rect x="14" y="48" width="60" height="10" rx="5" fill="#f6e2b8" opacity=".6"/><circle cx="44" cy="68" r="7" fill="#2A1620"/><path d="M41 72h6l2 14h-10z" fill="#2A1620"/></svg>',
+  bookArt: '<svg viewBox="0 0 96 120" aria-hidden="true"><rect x="12" y="6" width="80" height="108" rx="6" fill="#5B2232"/><rect x="6" y="6" width="14" height="108" rx="4" fill="#3d1220"/><rect x="28" y="20" width="52" height="80" rx="3" fill="none" stroke="#E2BE7A" stroke-width="2"/><text x="54" y="56" text-anchor="middle" font-family="Bodoni Moda,serif" font-size="14" fill="#E2BE7A">Our</text><text x="54" y="74" text-anchor="middle" font-family="Bodoni Moda,serif" font-size="14" fill="#E2BE7A">Story</text></svg>'
+};
+const GENERIC = ["Thank you. I'm keeping every word of that.", "That's a detail your family will treasure.", "I could listen to this all afternoon."];
+const SENIOR_MSG = "Hello {n}, it's me. I'm sitting in the story booth and I was thinking about you. Nothing's wrong. I just wanted you to hear from me and know I love you. Call me this weekend.";
+const WORK_MSG = "Hi {n}, it's me. Long shift, but I'm OK. I'll pick up dinner on the way home. Love you.";
+const PEOPLE = {
+  ruth: {name:'Ruth', chapter:'Chapter 4: The Roller Rink', ch:4, sessions:2, mins:38, family:[['Maya','granddaughter'],['David','son'],['Linda','daughter']],
+    hello:"Welcome back, Ruth. It's so good to see you. What would you like to do today?",
+    steps:[
+      {q:"Last time you told me about the roller rink in 1966. What song was playing when Walter first asked you to skate?", a:"Oh, it was My Girl by the Temptations. The organ man had just stopped and they put the record on. Walter came over with his hands in his pockets. He'd been practising stopping all week, and he still crashed into the rail right in front of me.", r:"He crashed into the rail right in front of you. I can just picture it."},
+      {q:"What did you say to him, once he'd found his feet?", a:"I laughed so hard I nearly fell myself. I told him if he could make it once round the rink without holding the wall, I'd skate the next song with him. He made it about halfway. I skated with him anyway.", r:"Halfway round, and you skated with him anyway. That says a lot about you both."},
+      {q:"When did you know this was more than a Saturday night at the rink?", a:"The next Saturday he was waiting outside before it even opened, in the rain, holding two cups of hot chocolate. One of them had gone cold. He'd bought it an hour early in case I came early too.", r:"Two cups of hot chocolate, one gone cold from waiting. That's going straight into the chapter."}
+    ]},
+  walter: {name:'Walter', chapter:'Chapter 3: The Blue Buick', ch:3, sessions:1, mins:22, family:[['David','son'],['Linda','daughter'],['Maya','granddaughter']],
+    hello:"Welcome back, Walter. Good to see you. What would you like to do today?",
+    steps:[
+      {q:"Last time you mentioned the blue Buick you bought in 1967. Where did you drive it first?", a:"Straight to Ruth's mother's house to show it off. Her mother wouldn't get in. Said it smelled like a fishing boat, which it did, because I'd bought it off a fisherman in Gloucester.", r:"A Buick that smelled like a fishing boat. Her mother had a point."},
+      {q:"Did Ruth's mother ever take a ride in it?", a:"Once. Christmas Eve, the buses weren't running and it was snowing hard. She sat in the back with a scarf over her nose the whole way to church, and at the door she said, Walter, you drive carefully. Nicest thing she ever said to me.", r:"You drive carefully. Sometimes that's how people say they've come round."},
+      {q:"What happened to the Buick in the end?", a:"We drove it until 1979. The floor rusted through by the pedals and you could watch the road go by. Our son David cried when the tow truck came. He was nine.", r:"Watching the road through the floor, and David crying at the tow truck. That's a whole chapter's ending."}
+    ]},
+  earl: {name:'Earl', chapter:'Chapter 2: The Navy Yard', ch:2, sessions:3, mins:51, family:[['Tasha','granddaughter'],['Marcus','son']],
+    hello:"Welcome back, Earl. It's good to see you. What would you like to do today?",
+    steps:[
+      {q:"You told me you worked at the Norfolk Navy Yard in 1958. What was your very first job there?", a:"Rivet catcher. I was seventeen. The heater boy would toss a red-hot rivet up and I'd catch it in a tin cup. First day I missed three, and one landed in the foreman's lunch pail.", r:"A red-hot rivet in the foreman's lunch pail, on your first day."},
+      {q:"How did the foreman take it?", a:"He fished it out with his pliers, set it on the rail and said, Son, you just cooked my sandwich. Then he ate it. After that everybody called me Cook.", r:"And the name stuck. Cook."},
+      {q:"Who else from the yard do you still think about?", a:"Lonnie Pierce. He taught me to read blueprints on our lunch break, sitting on upturned buckets. I became a draftsman because of Lonnie. I never told him that.", r:"You never told him. Maybe this chapter can."}
+    ]},
+  dolores: {name:'Dolores', chapter:'Chapter 5: The Bakery on Mott Street', ch:5, sessions:2, mins:40, family:[['Gina','daughter'],['Paul','grandson']],
+    hello:"Welcome back, Dolores. How lovely to see you. What would you like to do today?",
+    steps:[
+      {q:"Last week you told me about your father's bakery on Mott Street. What did it smell like when you came down before school?", a:"Anise and burnt sugar. Papa started at three in the morning. By the time I came down the stairs the sfogliatelle were out and the windows were so steamed up you couldn't see the street.", r:"Anise and burnt sugar, and windows so steamed you couldn't see the street."},
+      {q:"What was your job in the bakery?", a:"Tying the boxes. Red and white string, twice around and a bow. Papa said a crooked bow meant a crooked baker. I could tie one with my eyes closed by the time I was eight.", r:"A crooked bow means a crooked baker. Your father had a way with words."},
+      {q:"Is there a recipe of his you still remember?", a:"The Easter bread with the eggs baked right into the braid. I never wrote it down. I think I could still make it if somebody held the bowl.", r:"If somebody held the bowl. Maybe your family could hold it with you."}
+    ]},
+  guest: {name:'', chapter:'Chapter 1: Where It Began', ch:1, sessions:0, mins:0, family:[['Sam','sample family contact']],
+    hello:"Welcome. It's lovely to meet you. I'm Clara. What would you like to do today?",
+    steps:[
+      {q:"Let's start somewhere easy. Where did you grow up?", a:"A small town in Ohio, on a street with one stop sign. We had a porch swing that squeaked, and on summer nights my mother sang along to the radio while she shelled peas.", r:"A squeaking porch swing, and your mother singing over the peas."},
+      {q:"Who lived on that street with you?", a:"The Kowalskis next door had nine children, so there was always someone for kick the can. Mrs. Kowalski passed us pierogi through the fence.", r:"Pierogi through the fence. What a neighbour."},
+      {q:"What did you want to be when you grew up?", a:"A pilot. I never did fly a plane, but I flew in one to see my grandson graduate, and I cried the whole way up.", r:"You never flew one, but you flew to see him graduate. That's a good place to end today."}
+    ]},
+  anon: {name:'', chapter:'Chapter 2: First Jobs', ch:2, sessions:1, mins:19, family:[['Jordan','partner'],['Mum','mother']],
+    hello:"Welcome. You're anonymous here, so I won't ask your name. Your employer can't see what you say in this booth. What would you like to do?",
+    steps:[
+      {q:"Last time you told me about your first week on the night shift. Who showed you the ropes?", a:"A woman named Pat who'd been there twenty years. She labelled every switch in the control room with masking tape, gave me a thermos of coffee on my first night and said, don't touch anything I haven't labelled.", r:"Masking tape on every switch, and a thermos on your first night."},
+      {q:"What's something Pat taught you that you still do?", a:"Write down what you did before you go home, even if it was nothing. I still keep a notebook. I've got eleven of them now.", r:"Eleven notebooks. That's quite a record."},
+      {q:"What would you tell someone starting their first night shift tomorrow?", a:"Eat a real meal before you come in, and find your Pat. There's always one.", r:"Find your Pat. That might be the title of this chapter."}
+    ]}
+};
+const DIARY = {
+  senior: {q:"How was your day?", a:"Better than yesterday. My knee was good enough to walk to the garden. Bernice and I sat by the roses and didn't talk much, which was nice. I'm a little worried about my sister, though. She sounded tired on the phone.", r:"Thank you for telling me. The roses, Bernice, and a worry about your sister. It's saved and locked. Only you can open it.",
+    q2:"Is there anything else on your mind today?", a2:"Only that I should call her tomorrow morning, before lunch. I'll do that.", r2:"Call your sister before lunch. I've added that too, just for you.",
+    entries:[[1,"My granddaughter called. She's thinking about taking the job in Denver. I told her to go. I cried a little after, but I meant it."],[3,"Movie night in the lounge. They showed Roman Holiday. Mr. Haskins fell asleep and snored all through the scooter scene."],[6,"Bad night's sleep. Kept thinking about Mother's ring and who should have it. I'll decide in the spring."]]},
+  work: {q:"How was your day?", a:"Long. The handover meeting ran over again and I didn't say what I wanted to about the rota. I'm tired of being the one who always covers. Tomorrow I'll write it down before the meeting.", r:"That sounds draining. It's saved and locked with your PIN. Your employer can't see it.",
+    q2:"Is there anything else on your mind today?", a2:"Just that I want to leave on time on Friday. My son has a school concert.", r2:"Leave on time on Friday for the concert. I've added that, just for you.",
+    entries:[[1,"Got thanked in the stand-up for the inventory fix. Didn't expect it to matter that much to me, but it did."],[3,"Hard conversation with my manager about hours. I stayed calm. Proud of that."],[6,"Didn't sleep. Worried about Mum's appointment. Came here at lunch just to say it out loud."]]}
+};
+const TODAY = {
+  senior: {q:"What's a smell that takes you straight back to being a child?", a:"Coal smoke and wet wool. Walking home from school in winter, our mittens drying on the radiator, and the whole house smelled of them.", r:"Wet wool mittens on the radiator. I can almost smell it. That's saved with your stories."},
+  work: {q:"What's the best piece of advice anyone gave you at work?", a:"Say the hard thing early and kindly. My first supervisor told me that, and she was right every time.", r:"Early and kindly. That's saved with your stories."}
+};
+
+const S = {venue: mem.get('cb-venue') === 'work' ? 'work' : 'senior', who:null, muted: mem.get('cb-mute') === '1', big: mem.get('cb-big') === '1', last:'', diaryOpen:false, diaries:{}, onBreak:false, view:'attract', fresh:null};
+const P = () => PEOPLE[S.who] || PEOPLE.guest;
+const isWork = () => S.venue === 'work';
+
+let timers = [], sampleIv = null, waveBars = null, energy = 0, ctx = null, pin = '', slot = null;
+let talking = false, pulse = 0, token = 0, voice = null, lastAct = Date.now();
+
+function poke(){ lastAct = Date.now(); }
+function later(fn, ms){ const id = setTimeout(fn, ms); timers.push(id); return id; }
+function stopSample(){ if (sampleIv) { clearInterval(sampleIv); sampleIv = null; } }
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; stopSample(); }
+function on(id, fn){ const el = document.getElementById(id); if (el) el.onclick = fn; }
+function names(fam, joiner){ const n = fam.map(f => f[0]); return n.length < 2 ? (n[0] || '') : n.slice(0,-1).join(', ') + ' ' + joiner + ' ' + n[n.length-1]; }
+function back(){ return `<button class="back" data-go="menu">${IC.back} Back to the menu</button>`; }
+function show(html){
+  clearTimers(); waveBars = null;
+  panel.innerHTML = html; panel.scrollTop = 0;
+  try { panel.focus({preventScroll:true}); } catch(e) {}
+  if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo(0, 0);
+}
+
+/* ---------- Clara's voice ----------
+   No device text-to-speech: it sounds robotic. Clara speaks in captions until
+   studio-quality recordings exist. Add them to CLIPS as { "exact line": "audio/file.mp3" }. */
+const CLIPS = {};
+let vclip = null;
+function stopVoice(){ if (vclip) { try { vclip.pause(); } catch(e) {} vclip = null; } }
+function say(text, then){
+  S.last = text; subEl.textContent = text; poke();
+  const my = ++token;
+  const est = Math.max(1800, text.split(/\s+/).length * 400);
+  let cb = then || null;
+  const finish = () => { if (my !== token) return; talking = false; if (cb) { const f = cb; cb = null; f(); } };
+  talking = true; stopVoice();
+  const src = CLIPS[text];
+  if (!src || S.muted) { setTimeout(finish, est); return; }
+  try {
+    vclip = new Audio(src);
+    vclip.onended = finish; vclip.onerror = () => setTimeout(finish, est);
+    const pr = vclip.play(); if (pr && pr.catch) pr.catch(() => setTimeout(finish, est));
+    setTimeout(finish, est * 3 + 4000);
+  } catch(e) { setTimeout(finish, est); }
+}
+
+/* ---------- Views ---------- */
+function signin(){
+  S.view = 'signin';
+  if (isWork()) {
+    show(`<h2>Welcome to the booth</h2><p class="lead">No names, no badges, no sign-in. Your employer can't see what you say here. Entries are encrypted and only unlock with your PIN.</p><div class="tiles"><button class="tile" data-who="anon"><span class="mono">${IC.mask}</span><span>Start anonymously<small>You'll only need a PIN for your diary</small></span></button></div>`);
+  } else {
+    const ids = ['ruth','walter','earl','dolores'];
+    show(`<h2>Who's joining Clara today?</h2><p class="lead">Touch your name.</p><div class="tiles">${ids.map(id => { const p = PEOPLE[id]; return `<button class="tile" data-who="${id}"><span class="mono">${p.name[0]}</span><span>${p.name}<small>${esc(p.chapter.split(':')[0])} of your story</small></span></button>`; }).join('')}<button class="tile guest" data-who="guest"><span class="mono">${IC.person}</span><span>I'm a guest<small>Try the booth without signing in</small></span></button></div>`);
+  }
+}
+function signIn(id){ S.who = id; S.diaryOpen = false; S.fresh = null; say(P().hello); menu(); }
+
+function menu(){
+  S.view = 'menu'; S.diaryOpen = false;
+  const p = P(), w = isWork();
+  const items = [
+    {go:'story', ic:IC.book, t:w ? 'Career story' : 'Tell my story', d:w ? 'Team stories and your working life, a little at a time' : `${p.chapter}, a little each day`},
+    {go:'diary', ic:IC.lock, t:'My private diary', d:w ? "Encrypted. Your employer can't see it." : 'Locked with your PIN. Only you can open it.'},
+    {go:'today', ic:IC.sun, t:"Today's question", d:'One small question, new each morning'},
+    {go:'msg', ic:IC.mail, t:w ? 'Message someone at home' : 'Message my family', d:`Send a few words to ${names(p.family,'or')}`},
+    {go:'human', ic:IC.person, t:'Talk to a real person', d:w ? 'Book a private session with an interviewer' : 'Book a visit with a Condé Boys interviewer'}
+  ];
+  if (w) items.unshift(items.splice(1,1)[0]);
+  show(`<h2>${w ? 'What would you like to do?' : `What would you like to do today${p.name ? ', ' + p.name : ''}?`}</h2><div class="menu">${items.map(i => `<button class="mi${i.go === 'diary' ? ' priv' : ''}" data-go="${i.go}"><span class="ic">${i.ic}</span><span><b>${i.t}</b><span>${esc(i.d)}</span></span>${IC.chev}</button>`).join('')}</div>`);
+}
+
+function listen(o){
+  show(`${back()}<div class="qcard"><p class="qlab">${esc(o.kicker)}</p><p class="q">${esc(o.q)}</p></div>
+  <div class="listen"><div class="lhead"><span class="dot" aria-hidden="true"></span><strong>Your turn to talk</strong><span class="micnote">The microphone is off in this demo, so type your answer or play a sample one.</span></div>
+  <div class="wave" id="wave" aria-hidden="true">${'<i></i>'.repeat(40)}</div>
+  <div class="tx" id="tx" aria-live="polite"><span class="ph">Your words will appear here as you speak.</span></div>
+  <textarea id="ta" class="ta" hidden aria-label="Type your answer" placeholder="Type here"></textarea>
+  <div class="row"><button class="btn sec" id="lType">${IC.kbd} Type instead</button><button class="btn sec" id="lSample">${IC.play} Play a sample answer</button></div>
+  <button class="btn pri wide" id="lDone">${IC.check} I'm done talking</button></div>`);
+  waveBars = [...document.querySelectorAll('#wave i')];
+  const tx = $('#tx'), ta = $('#ta');
+  let typed = false, txt = '';
+  ta.addEventListener('input', () => { energy = Math.min(1, energy + 0.5); });
+  on('lType', () => { stopSample(); typed = true; tx.hidden = true; ta.hidden = false; ta.value = txt; ta.focus(); });
+  on('lSample', () => {
+    stopSample(); typed = false; ta.hidden = true; tx.hidden = false;
+    const w = o.sample.split(' '); let i = 0; txt = ''; tx.textContent = '';
+    sampleIv = setInterval(() => {
+      if (i >= w.length) { stopSample(); return; }
+      txt += (i ? ' ' : '') + w[i++]; tx.textContent = txt; tx.scrollTop = tx.scrollHeight; energy = 1; poke();
+    }, 190);
+  });
+  on('lDone', () => {
+    let used = false;
+    if (sampleIv) { stopSample(); txt = o.sample; used = true; }
+    const val = (typed ? ta.value : txt).trim();
+    if (!val) { say("Take your time. You can type your answer, or play a sample one to see how it works."); return; }
+    if (!typed && val === o.sample.trim()) used = true;
+    o.onDone(val, used);
+  });
+}
+
+function followUp(txt, nq, more, enough){
+  show(`${back()}<p class="qlab2">You said</p><p class="said">${esc(clip(txt, 220))}</p><div class="qcard"><p class="qlab">Clara asks</p><p class="q">${esc(nq)}</p></div><div class="row"><button class="btn pri" id="fMore">${IC.mic} Add more</button><button class="btn sec" id="fEnough">That's enough for today</button></div>`);
+  on('fMore', more); on('fEnough', () => enough());
+}
+
+function story(){
+  S.view = 'story'; ctx = {i:0, start:Date.now(), said:[], counted:false};
+  say(P().steps[0].q); ask();
+}
+function ask(){
+  const p = P(), st = p.steps[ctx.i];
+  listen({kicker:(isWork() ? 'Career story: ' : 'Your story: ') + p.chapter, q:st.q, sample:st.a, onDone:(txt, smp) => {
+    ctx.said.push(txt);
+    const r = smp ? st.r : GENERIC[ctx.i % GENERIC.length];
+    ctx.i++;
+    if (ctx.i < p.steps.length) {
+      const nq = p.steps[ctx.i].q;
+      say(r + ' ' + nq);
+      followUp(txt, nq, () => { say('Go ahead whenever you are ready.'); ask(); }, storyEnd);
+    } else { say(r + " That's a lovely place to stop for today."); storyEnd(true); }
+  }});
+}
+function storyEnd(spoken){
+  S.view = 'storyEnd'; const p = P(), w = isWork();
+  const m = Math.max(3, Math.round((Date.now() - ctx.start) / 60000));
+  if (!ctx.counted) { p.sessions++; p.mins += m; ctx.counted = true; }
+  if (spoken !== true) say(`Thank you${p.name ? ', ' + p.name : ''}. I've saved everything you told me today.`);
+  const sendText = w ? `<b>You decide who gets this chapter.</b> Nothing is shared until you say so.`
+    : S.who === 'guest' ? `<b>Your family could get this chapter on Sunday.</b> Ask at the front desk to set up an account and add them.`
+    : `<b>Your family gets this chapter on Sunday.</b> ${esc(names(p.family,'and'))} will each get it by email, with your recordings.`;
+  show(`<div class="chap"><h2>Today's session is saved</h2><p class="stat">${esc(p.chapter)} · ${p.sessions} session${p.sessions === 1 ? '' : 's'} · ${p.mins} minutes</p>
+  <div class="prog" aria-hidden="true">${Array.from({length:8}, (_, k) => `<i class="${k + 1 < p.ch ? 'on' : k + 1 === p.ch ? 'now' : ''}"></i>`).join('')}</div><p class="progl">Chapter ${p.ch} of about 8</p></div>
+  <div class="send">${IC.mail}<p>${sendText}</p></div>
+  <div class="upsell">${IC.bookArt}<div><h3>Turn your chapters into a hardcover book</h3><p>Every chapter printed and bound, with photos your family adds. A keepsake to pass down.</p><button class="btn pri" id="uB">${w ? 'Ask about a printed copy' : "Tell my family I'd like one"}</button></div></div>
+  <div class="row"><button class="btn sec" data-go="menu">Back to the menu</button><button class="btn sec" data-go="finish">Finish for today</button></div>`);
+  on('uB', () => {
+    const who = w || S.who === 'guest' ? 'The front desk' : names(p.family,'and');
+    say("Lovely. I'll pass that on.");
+    modal("We'll pass that on", `${who} will get a note that you'd like a hardcover book of your chapters.`, [{t:'OK', c:'pri'}], 'Demo: nothing was actually sent.');
+  });
+}
+
+function diary(){ S.view = 'diary'; if (S.diaryOpen) diaryHome(); else pinView(); }
+function pinView(){
+  pin = ''; const w = isWork();
+  const keys = ['1','2','3','4','5','6','7','8','9','clr','0','del'];
+  show(`${back()}<div class="pinwrap"><div class="pincopy"><div class="lockart">${IC.lockBig}</div><h2>Only you can open this.</h2><p class="lead">${w ? "Your employer can't see what you say here. Entries are encrypted and only unlock with your PIN." : 'Not staff. Not family. Not us. Your diary unlocks only with your PIN.'}</p><p class="note">Demo PIN: 1966</p></div>
+  <div class="pad"><div class="dots" id="dots">${'<i></i>'.repeat(4)}</div><p class="pinmsg" id="pinmsg" aria-live="polite"></p><div class="keys">${keys.map(k => `<button class="key${k.length > 1 ? ' fn' : ''}" data-k="${k}" aria-label="${k === 'clr' ? 'Clear' : k === 'del' ? 'Delete last digit' : k}">${k === 'clr' ? 'Clear' : k === 'del' ? IC.backsp : k}</button>`).join('')}</div></div></div>`);
+  say(w ? "This is your private diary. Your employer can't see what you say here. Please enter your PIN." : 'This is your private diary. Only you can open it. Not staff, not family, not us. Please enter your PIN.');
+}
+function pinKey(k){
+  if (k === 'clr') pin = ''; else if (k === 'del') pin = pin.slice(0,-1); else if (pin.length < 4) pin += k;
+  const dots = document.querySelectorAll('#dots i');
+  dots.forEach((d, i) => d.classList.toggle('f', i < pin.length));
+  const m = $('#pinmsg'); if (m) m.textContent = '';
+  if (pin.length < 4) return;
+  if (pin === '1966') { S.diaryOpen = true; later(() => { diaryHome(); say('Your diary is open. How was your day?'); }, 350); }
+  else { pin = ''; if (m) m.textContent = "That's not quite it. Please try again."; say("That's not quite right. Take your time and try again."); later(() => dots.forEach(d => d.classList.remove('f')), 600); }
+}
+function entries(){
+  const k = S.venue + ':' + (S.who || 'x');
+  if (!S.diaries[k]) S.diaries[k] = DIARY[S.venue].entries.map((e, i) => ({id:'s' + i, date:dayName(new Date(Date.now() - e[0] * DAY)), text:e[1]}));
+  return S.diaries[k];
+}
+function diaryHome(){
+  S.view = 'diary'; const list = entries();
+  show(`${back()}<div class="dtop">${IC.lockOpen}<div><h2>How was your day?</h2><p class="lead">Your diary is open. It locks again as soon as you leave it.</p></div></div>
+  <button class="btn pri wide" id="dNew">${IC.mic} Tell Clara about today</button>
+  <h3 class="h3">Your entries</h3>
+  ${list.length ? `<ul class="entries">${list.map(e => `<li class="${e.id === S.fresh ? 'fresh' : ''}"><p class="ed">${esc(e.date)}</p><p class="et">${esc(e.text)}</p><button class="del" data-del="${e.id}">${IC.trash} Delete this entry</button></li>`).join('')}</ul>` : '<p class="empty">No entries yet. Your first one will appear here.</p>'}
+  <p class="share">${IC.lock}<span>Nothing leaves this booth unless you choose to share it.</span></p>
+  <button class="btn sec wide" id="dLock">${IC.lock} Lock my diary</button>`);
+  on('dNew', diaryAsk);
+  on('dLock', () => { say('Locked. Only your PIN can open it again.'); menu(); });
+}
+function diaryAsk(){
+  const d = DIARY[S.venue]; say(d.q);
+  listen({kicker:'Private diary: ' + dayName(new Date()), q:d.q, sample:d.a, onDone:(txt, smp) => {
+    const e = {id:'n' + Date.now(), date:'Today, ' + timeName(new Date()), text:txt};
+    entries().unshift(e); S.fresh = e.id;
+    say((smp ? d.r : "Thank you for telling me. It's saved and locked. Only you can open it.") + ' ' + d.q2);
+    followUp(txt, d.q2, () => {
+      say('Go ahead whenever you are ready.');
+      listen({kicker:'Private diary: adding to today', q:d.q2, sample:d.a2, onDone:(t2, s2) => { e.text += ' ' + t2; say(s2 ? d.r2 : "I've added that to today's entry. It's locked, just for you."); diaryHome(); }});
+    }, () => { say('All saved. Your diary stays locked until you open it again.'); diaryHome(); });
+  }});
+}
+function askDelete(id){
+  modal('Delete this entry?', 'It will be gone for good. No one can bring it back, not even you.', [
+    {t:'Delete it', c:'rose', f:() => { const l = entries(); const i = l.findIndex(e => e.id === id); if (i > -1) l.splice(i, 1); S.fresh = null; diaryHome(); say("Deleted. It's gone for good."); }},
+    {t:'Keep it', c:'sec'}
+  ]);
+}
+
+function todayQ(){
+  S.view = 'today'; const t = TODAY[S.venue];
+  say("Here's today's question. " + t.q);
+  listen({kicker:"Today's question, " + dayName(new Date()), q:t.q, sample:t.a, onDone:(txt, smp) => {
+    say((smp ? t.r : "Thank you. That's saved with your stories.") + ' There will be a new question tomorrow morning.');
+    show(`<div class="done">${IC.checkBig}<h2>Saved with your stories</h2><p class="said">${esc(clip(txt, 260))}</p><p class="lead">A new question arrives tomorrow morning.</p><div class="row"><button class="btn pri" data-go="menu">Back to the menu</button><button class="btn sec" data-go="finish">Finish for today</button></div></div>`);
+  }});
+}
+
+function msg(){
+  S.view = 'msg'; const p = P();
+  show(`${back()}<h2>Who would you like to send a message to?</h2><div class="tiles">${p.family.map((f, i) => `<button class="tile" data-fam="${i}"><span class="mono">${esc(f[0][0])}</span><span>${esc(f[0])}<small>${esc(f[1])}</small></span></button>`).join('')}</div><p class="note" style="margin-top:16px">Demo: messages in this prototype are never really sent.</p>`);
+  say('Who would you like to send a message to?');
+}
+function msgTo(i){
+  const n = P().family[i][0];
+  say(`What would you like to tell ${n}?`);
+  listen({kicker:'Message for ' + n, q:`What would you like to tell ${n}?`, sample:(isWork() ? WORK_MSG : SENIOR_MSG).replace('{n}', n), onDone:(txt) => {
+    say(`Here's your message. Shall I send it to ${n}?`);
+    show(`${back()}<h2>Ready to send</h2><div class="letter"><p class="qlab">To ${esc(n)}'s phone</p><p>${esc(txt)}</p></div><div class="row"><button class="btn pri" id="mSend">${IC.send} Send to ${esc(n)}</button><button class="btn sec" id="mRe">Say it again</button></div>`);
+    on('mSend', () => {
+      say(`Done. Your message is on its way to ${n}.`);
+      show(`<div class="done">${IC.checkBig}<h2>Sent to ${esc(n)}'s phone</h2><p class="lead">${esc(n)} can read it, hear it and save it.</p><p class="note">Demo: nothing was actually sent.</p><div class="row"><button class="btn pri" data-go="menu">Back to the menu</button><button class="btn sec" data-go="finish">Finish for today</button></div></div>`);
+    });
+    on('mRe', () => msgTo(i));
+  }});
+}
+
+function human(){
+  S.view = 'human'; slot = null; const w = isWork();
+  const days = []; let d = new Date();
+  while (days.length < 3) { d = new Date(d.getTime() + DAY); if (d.getDay() !== 0) days.push(d); }
+  const times = ['10:00 am','2:30 pm','4:00 pm'];
+  show(`${back()}<h2>Talk to a real person</h2><p class="lead">${w ? 'A trained Condé Boys interviewer meets you in a private room on site. Nothing you say is shared with your employer.' : 'Grace and Thomas are Condé Boys interviewers. They visit each week and sit with you in the library lounge to help with your story.'}</p>
+  ${days.map((dd, di) => `<p class="day">${dayName(dd)}</p><div class="slots">${times.map((t, ti) => `<button class="slot" aria-pressed="false" data-slot="${dayName(dd)} at ${t}|${(di + ti) % 2 ? 'Thomas' : 'Grace'}">${t}</button>`).join('')}</div>`).join('')}
+  <button class="btn pri wide" id="hBook" disabled>Choose a time first</button>`);
+  say(w ? 'Would you like to talk with a real person? Pick a time that suits you.' : 'Would you like to sit down with a real person? Grace or Thomas can visit you. Pick a time that suits you.');
+  on('hBook', () => {
+    if (!slot) return;
+    const [when, who] = slot.split('|');
+    say(`You're booked. ${who} will see you on ${when}.`);
+    show(`<div class="done">${IC.checkBig}<h2>You're booked</h2><p class="when">${esc(when)}</p><p class="lead">${who} will meet you ${w ? 'in the private room by reception' : 'in the library lounge'}. Staff will remind you that morning.</p><p class="note">Demo: no booking was made.</p><div class="row"><button class="btn pri" data-go="menu">Back to the menu</button><button class="btn sec" data-go="finish">Finish for today</button></div></div>`);
+  });
+}
+function pickSlot(b){
+  document.querySelectorAll('.slot').forEach(s => s.setAttribute('aria-pressed', s === b ? 'true' : 'false'));
+  slot = b.dataset.slot;
+  const h = $('#hBook'); h.disabled = false; h.textContent = 'Book ' + slot.split('|')[0];
+}
+
+function finish(){
+  if (S.view === 'attract') return;
+  const p = P(); S.view = 'bye'; S.diaryOpen = false;
+  show(`<div class="done">${IC.moon}<h2>See you tomorrow${p.name ? ', ' + esc(p.name) : ''}</h2><p class="lead">Everything is saved and your diary is locked.</p></div>`);
+  say(`Thank you${p.name ? ', ' + p.name : ''}. Everything is saved, and your diary is locked. I'll be right here tomorrow.`, () => later(goAttract, 1500));
+}
+
+function goAttract(){
+  clearTimers(); token++; talking = false;
+  stopVoice();
+  Object.assign(S, {view:'attract', who:null, diaryOpen:false, onBreak:false, fresh:null, last:''});
+  ctx = null; hideModal(); subEl.textContent = ''; panel.innerHTML = ''; waveBars = null;
+  $('#atsm').textContent = isWork() ? "Private and anonymous. Your employer can't see what you say here." : 'Clara will help you tell your story, a little each day.';
+  scr.classList.add('att'); att.hidden = false;
+}
+function begin(){
+  if (S.view !== 'attract') return;
+  att.hidden = true; scr.classList.remove('att'); poke();
+  signin();
+  say(isWork() ? "Hello, I'm Clara. This booth is private, and you don't need to give your name. Touch start when you're ready." : "Hello, and welcome to the Story Booth. I'm Clara. Who's joining me today?");
+}
+
+function modal(t, x, btns, note){
+  $('#mt').textContent = t; $('#mx').textContent = x;
+  const nn = $('#mn'); nn.textContent = note || ''; nn.hidden = !note;
+  const mb = $('#mb'); mb.innerHTML = '';
+  btns.forEach(b => { const el = document.createElement('button'); el.className = 'btn ' + (b.c || 'pri'); el.textContent = b.t; el.onclick = () => { hideModal(); if (b.f) b.f(); }; mb.appendChild(el); });
+  modalEl.hidden = false; mb.firstChild.focus();
+}
+function hideModal(){ modalEl.hidden = true; }
+
+const GO = {menu, story, diary, today:todayQ, msg, human, finish};
+panel.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.go && GO[d.go]) GO[d.go]();
+  else if (d.who) signIn(d.who);
+  else if (d.k) pinKey(d.k);
+  else if (d.del) askDelete(d.del);
+  else if (d.fam !== undefined) msgTo(+d.fam);
+  else if (d.slot) pickSlot(b);
+});
+att.addEventListener('click', begin);
+
+function applyMute(){ const b = $('#mute'); b.classList.toggle('off', S.muted); b.setAttribute('aria-pressed', S.muted ? 'true' : 'false'); b.querySelector('span').textContent = S.muted ? 'Sound off' : 'Sound on'; }
+function applyBig(){ scr.classList.toggle('big', S.big); $('#bBig').setAttribute('aria-pressed', S.big ? 'true' : 'false'); }
+$('#mute').onclick = () => { S.muted = !S.muted; mem.set('cb-mute', S.muted ? '1' : '0'); applyMute(); if (S.muted) stopVoice(); };
+$('#bRepeat').onclick = () => { if (S.last) say(S.last); };
+$('#bBig').onclick = () => { S.big = !S.big; mem.set('cb-big', S.big ? '1' : '0'); applyBig(); };
+$('#bBreak').onclick = () => {
+  S.onBreak = true;
+  say("Of course. Take all the time you need. I'll be right here.");
+  modal('Take your time', 'Clara will wait right here. If you are away for a long while, the booth closes and locks your diary.', [{t:"I'm back", c:'pri', f:() => { S.onBreak = false; say("Welcome back. Let's carry on whenever you're ready."); }}]);
+};
+$('#bStaff').onclick = () => {
+  say("I've asked someone from the front desk to come to the booth. They'll be here shortly.");
+  modal('Help is on the way', 'A member of staff has been asked to come to the booth.', [{t:'OK', c:'pri'}], 'Demo: no one was actually called.');
+};
+$('#bFinish').onclick = finish;
+$('#ctlAttract').onclick = goAttract;
+document.querySelectorAll('input[name=venue]').forEach(r => {
+  r.checked = r.value === S.venue;
+  r.onchange = () => { S.venue = r.value; mem.set('cb-venue', S.venue); document.body.dataset.venue = S.venue; goAttract(); };
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modalEl.hidden) { hideModal(); S.onBreak = false; } });
+['pointerdown','keydown','input'].forEach(ev => document.addEventListener(ev, poke, true));
+setInterval(() => {
+  if (S.view === 'attract') return;
+  if (talking) poke();
+  if (Date.now() - lastAct > (S.onBreak ? 300000 : 60000)) goAttract();
+}, 1000);
+
+/* ---------- Clara's hair, blink and mouth ---------- */
+{
+  let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const tones = ['#3a2219','#2a1811','#47291c'];
+  let h = '';
+  for (let i = 0; i < 34; i++) {
+    const a = Math.PI * (1.02 + i / 33 * 0.96), R = 100 + rnd() * 9, r = 14 + rnd() * 10;
+    const x = 200 + Math.cos(a) * R, y = 168 + Math.sin(a) * (R + 6);
+    h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tones[i % 3]}"/>`;
+    if (i % 2) h += `<path d="M${(x - r * .5).toFixed(1)} ${(y - r * .1).toFixed(1)}q${(r * .4).toFixed(1)} ${(-r * .6).toFixed(1)} ${(r * .9).toFixed(1)} ${(-r * .2).toFixed(1)}" stroke="#6e4a37" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>`;
+  }
+  for (let i = 0; i < 10; i++) {
+    for (const side of [-1, 1]) {
+      const x = 200 + side * (100 + rnd() * 8 - i * .6), y = 196 + i * 11, r = 12 + rnd() * 8;
+      h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${tones[(i + (side > 0 ? 1 : 0)) % 3]}"/>`;
+    }
+  }
+  $('#curls').innerHTML = h;
+}
+const irises = [...document.querySelectorAll('#clara .iris')];
+function blink(){
+  claraEl.classList.add('blink');
+  setTimeout(() => claraEl.classList.remove('blink'), 150);
+  const g = Math.random() < .55 ? [0, 0] : [(Math.random() - .5) * 3, (Math.random() - .5) * 1.4];
+  irises.forEach(el => el.setAttribute('transform', `translate(${g[0].toFixed(1)} ${g[1].toFixed(1)})`));
+  setTimeout(blink, 2600 + Math.random() * 3800);
+}
+setTimeout(blink, 1800);
+
+const mInner = $('#mInner'), mTeeth = $('#mTeeth'), mLow = $('#mLow');
+let mo = 0, wasTalk = false;
+function loop(t){
+  let target = 0;
+  if (talking) { const sv = Math.abs(Math.sin(t / 90)) * (0.55 + 0.45 * Math.sin(t / 260)); target = Math.min(1, 0.12 + 0.7 * Math.abs(sv) + 0.35 * pulse); }
+  pulse *= 0.88;
+  mo += (target - mo) * 0.3;
+  const ry = 0.8 + mo * 8;
+  mInner.setAttribute('ry', ry.toFixed(2));
+  mTeeth.setAttribute('ry', Math.min(2.4, mo * 3).toFixed(2));
+  mTeeth.setAttribute('cy', (258.5 - ry + 2.2).toFixed(2));
+  mLow.setAttribute('transform', 'translate(0 ' + (mo * 6).toFixed(2) + ')');
+  if (talking !== wasTalk) { host.classList.toggle('talking', talking); wasTalk = talking; }
+  if (waveBars && waveBars.length && waveBars[0].isConnected) {
+    energy *= 0.965;
+    waveBars.forEach((b, k) => { const v = 0.06 + energy * (0.2 + 0.8 * Math.abs(Math.sin(t / 150 + k * 0.8) * Math.sin(t / 370 + k * 1.7))); b.style.transform = 'scaleY(' + v.toFixed(3) + ')'; });
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+document.body.dataset.venue = S.venue;
+$("#mute").hidden = !Object.keys(CLIPS).length; applyMute(); applyBig(); goAttract();
+}
+</script>
+</body>
+</html>
